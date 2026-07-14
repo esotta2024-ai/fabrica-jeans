@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DenimPro - Gestão de O.P.</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+    :root {
+        --color-jeans: #1e40af;
+        --color-jeans-light: #3b82f6;
+        --color-jeans-dark: #1e3a8a;
+        --bg-primary: #f8fafc;
+        --bg-secondary: #ffffff;
+        --text-primary: #0f172a;
+        --text-secondary: #64748b;
+        --border: #e2e8f0;
+    }
+    
+    .dark {
+        --bg-primary: #0f172a;
+        --bg-secondary: #1e293b;
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --border: #334155;
+    }
+    
+    * { box-sizing: border-box; }
+    
+    body {
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        transition: background 0.3s, color 0.3s;
+        margin: 0;
+        padding: 0;
+    }
+    
+    .glass {
+        background: var(--bg-secondary);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--border);
+    }
+    
+    .card-hover {
+        transition: all 0.3s ease;
+    }
+    
+    .card-hover:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px -6px rgba(30, 64, 175, 0.2);
+    }
+    
+    .gradient-jeans {
+        background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+    }
+    
+    .sidebar-link {
+        transition: all 0.2s;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        color: inherit;
+        text-decoration: none;
+    }
+    
+    .sidebar-link.active {
+        background: linear-gradient(90deg, rgba(59,130,246,0.2) 0%, transparent 100%);
+        border-left: 3px solid var(--color-jeans-light);
+        color: var(--color-jeans-light);
+    }
+    
+    .sidebar-link:hover {
+        background: rgba(59,130,246,0.1);
+    }
+    
+    @keyframes pulse-dot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.4; }
+    }
+    
+    .pulse-dot {
+        animation: pulse-dot 2s infinite;
+    }
+    
+    .badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-block;
+        white-space: nowrap;
+    }
+    
+    .status-pendente { background: #fef3c7; color: #92400e; }
+    .status-corte { background: #dbeafe; color: #1e40af; }
+    .status-costura { background: #e0e7ff; color: #4338ca; }
+    .status-lavagem { background: #cffafe; color: #0e7490; }
+    .status-acabamento { background: #fce7f3; color: #9f1239; }
+    .status-cq { background: #fef9c3; color: #854d0e; }
+    .status-concluida { background: #dcfce7; color: #166534; }
+    .status-atrasada { background: #fee2e2; color: #991b1b; }
+    
+    .dark .status-pendente { background: rgba(234,179,8,0.2); color: #fde047; }
+    .dark .status-corte { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .dark .status-costura { background: rgba(99,102,241,0.2); color: #a5b4fc; }
+    .dark .status-lavagem { background: rgba(6,182,212,0.2); color: #67e8f9; }
+    .dark .status-acabamento { background: rgba(219,39,119,0.2); color: #f9a8d4; }
+    .dark .status-cq { background: rgba(202,138,4,0.2); color: #fde047; }
+    .dark .status-concluida { background: rgba(34,197,94,0.2); color: #86efac; }
+    .dark .status-atrasada { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -29px;
+        top: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--color-jeans-light);
+        border: 2px solid var(--bg-secondary);
+    }
+    
+    .view { display: block; }
+    .view.hidden { display: none; }
+    
+    button {
+        cursor: pointer;
+        border: none;
+        font-family: inherit;
+    }
+    
+    input, select, textarea {
+        font-family: inherit;
+        color: var(--text-primary);
+    }
+    
+    input:focus, select:focus, textarea:focus {
+        outline: 2px solid var(--color-jeans-light);
+        outline-offset: 2px;
+    }
+    
+    .expandable-row {
+        background: var(--bg-primary);
+        display: none;
+    }
+    
+    .expandable-row.show {
+        display: table-row;
+    }
+    
+    @media print {
+        body * { visibility: hidden; }
+        #printArea, #printArea * { visibility: visible; }
+        #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+        .no-print { display: none !important; }
+    }
+    
+    @media (max-width: 1024px) {
+        .lg\:hidden { display: none !important; }
+        .lg\:block { display: block !important; }
+        .lg\:col-span-2 { grid-column: span 1; }
+    }
+    
+    @media (min-width: 1024px) {
+        .lg\:ml-0 { margin-left: 0 !important; }
+        .lg\:block { display: block !important; }
+        .lg\:hidden { display: none !important; }
+        .lg\:w-72 { width: 18rem; }
+        .lg\:flex-none { flex: none; }
+        .lg\:p-8 { padding: 2rem; }
+        .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
+        .lg\:text-2xl { font-size: 1.5rem; }
+        .lg\:text-3xl { font-size: 1.875rem; }
+        .lg\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .lg\:col-span-2 { grid-column: span 2 / span 2; }
+        .lg\:p-6 { padding: 1.5rem; }
+        .lg\:flex-row { flex-direction: row; }
+        .lg\:items-center { align-items: center; }
+        .lg\:w-auto { width: auto; }
+    }
+    
+    .flex { display: flex; }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-6 { gap: 1.5rem; }
+    
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+    
+    .p-1 { padding: 0.25rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-4 { padding: 1rem; }
+    .p-6 { padding: 1.5rem; }
+    .p-12 { padding: 3rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pb-6 { padding-bottom: 1.5rem; }
+    .pl-8 { padding-left: 2rem; }
+    
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .mr-1 { margin-right: 0.25rem; }
+    .mr-2 { margin-right: 0.5rem; }
+    .mx-1 { margin-left: 0.25rem; margin-right: 0.25rem; }
+    .mx-2 { margin-left: 0.5rem; margin-right: 0.5rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .-ml-64 { margin-left: -16rem; }
+    .ml-0 { margin-left: 0; }
+    
+    .w-full { width: 100%; }
+    .w-2 { width: 0.5rem; }
+    .w-5 { width: 1.25rem; }
+    .w-8 { width: 2rem; }
+    .w-10 { width: 2.5rem; }
+    .w-12 { width: 3rem; }
+    .w-64 { width: 16rem; }
+    .h-2 { height: 0.5rem; }
+    .h-5 { height: 1.25rem; }
+    .h-8 { height: 2rem; }
+    .h-10 { height: 2.5rem; }
+    .h-12 { height: 3rem; }
+    .h-64 { height: 16rem; }
+    .h-full { height: 100%; }
+    .h-screen { height: 100vh; }
+    .max-w-4xl { max-width: 56rem; }
+    .max-h-\[90vh\] { max-height: 90vh; }
+    
+    .text-xs { font-size: 0.75rem; }
+    .text-sm { font-size: 0.875rem; }
+    .text-lg { font-size: 1.125rem; }
+    .text-xl { font-size: 1.25rem; }
+    .text-2xl { font-size: 1.5rem; }
+    .text-3xl { font-size: 1.875rem; }
+    .text-4xl { font-size: 2.25rem; }
+    .text-6xl { font-size: 3.75rem; }
+    
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, monospace; }
+    
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .text-left { text-align: left; }
+    
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    
+    .border { border: 1px solid var(--border); }
+    .border-b { border-bottom: 1px solid var(--border); }
+    .border-t { border-top: 1px solid var(--border); }
+    .border-l-2 { border-left: 2px solid var(--border); }
+    
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .overflow-x-auto { overflow-x: auto; }
+    
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .fixed { position: fixed; }
+    .sticky { position: sticky; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .top-0 { top: 0; }
+    .right-0 { right: 0; }
+    .z-10 { z-index: 10; }
+    .z-30 { z-index: 30; }
+    .z-40 { z-index: 40; }
+    .z-50 { z-index: 50; }
+    
+    .hidden { display: none; }
+    .block { display: block; }
+    .inline { display: inline; }
+    .inline-block { display: inline-block; }
+    .inline-flex { display: inline-flex; }
+    
+    .flex-shrink-0 { flex-shrink: 0; }
+    
+    .bg-white { background-color: #ffffff; }
+    .bg-black { background-color: #000000; }
+    .bg-green-500 { background-color: #22c55e; }
+    .bg-red-500 { background-color: #ef4444; }
+    .bg-opacity-50 { --tw-bg-opacity: 0.5; background-color: rgb(0 0 0 / var(--tw-bg-opacity)); }
+    
+    .text-white { color: #ffffff; }
+    .text-blue-500 { color: #3b82f6; }
+    .text-green-500 { color: #22c55e; }
+    .text-red-500 { color: #ef4444; }
+    .text-purple-500 { color: #8b5cf6; }
+    .text-cyan-500 { color: #06b6d4; }
+    .text-orange-500 { color: #f97316; }
+    .text-yellow-500 { color: #eab308; }
+    .text-gray-400 { color: #9ca3af; }
+    
+    .antialiased { -webkit-font-smoothing: antialiased; }
+    .transition-all { transition: all 0.3s; }
+    .duration-300 { transition-duration: 300ms; }
+    
+    @media (max-width: 767px) {
+        .md\:hidden { display: none !important; }
+        .md\:block { display: block !important; }
+        .md\:grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .md\:grid-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .md\:grid-cols-2 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    }
+    
+    @media (min-width: 768px) {
+        .md\:block { display: block !important; }
+        .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .md\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+</style>
+</head>
+<body class="antialiased">
+<div class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="glass w-64 lg:w-72 flex-shrink-0 flex flex-col transition-all duration-300 -ml-64 lg:ml-0 fixed lg:relative z-40 h-full">
+        <div class="p-6 border-b" style="border-color: var(--border)">
+            <div class="flex items-center gap-3">
+                <div class="gradient-jeans p-2 rounded-lg">
+                    <i class="fa-solid fa-industry text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">DenimPro</h1>
+                    <p class="text-xs" style="color: var(--text-secondary)">Factory Management</p>
+                </div>
+            </div>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
+            <a href="#" data-view="dashboard" class="sidebar-link active">
+                <i class="fa-solid fa-chart-line w-5"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" data-view="ordens" class="sidebar-link">
+                <i class="fa-solid fa-list-check w-5"></i>
+                <span>Ordens de Produção</span>
+            </a>
+            <a href="#" data-view="produtos" class="sidebar-link">
+                <i class="fa-solid fa-shirt w-5"></i>
+                <span>Produtos</span>
+            </a>
+            <a href="#" data-view="clientes" class="sidebar-link">
+                <i class="fa-solid fa-users w-5"></i>
+                <span>Clientes</span>
+            </a>
+            <a href="#" data-view="relatorios" class="sidebar-link">
+                <i class="fa-solid fa-file-lines w-5"></i>
+                <span>Relatórios</span>
+            </a>
+        </nav>
+        
+        <div class="p-4 border-t" style="border-color: var(--border)">
+            <div class="flex items-center gap-3 px-4 py-3">
+                <img src="https://i.pravatar.cc/40?img=12" alt="User" class="w-10 h-10 rounded-full">
+                <div class="flex-1">
+                    <p class="font-semibold text-sm">Carlos Mendes</p>
+                    <p class="text-xs" style="color: var(--text-secondary)">Gestor PCP</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <header class="glass border-b px-4 lg:px-8 py-4 flex items-center justify-between" style="border-color: var(--border)">
+            <div class="flex items-center gap-4">
+                <button id="menuToggle" class="lg:hidden">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h2 id="pageTitle" class="text-xl lg:text-2xl font-bold">Dashboard</h2>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button id="themeToggle" class="p-2 rounded-lg glass">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <div class="relative hidden md:block">
+                    <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full pulse-dot"></span>
+                    <button class="p-2 rounded-lg glass">
+                        <i class="fa-solid fa-bell"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Area -->
+        <main class="flex-1 overflow-y-auto p-4 lg:p-8" style="background: var(--bg-primary)">
+            <!-- Dashboard View -->
+            <div id="dashboardView" class="view">
+                <div class="glass rounded-xl p-4 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Período</label>
+                            <select id="filterPeriodo" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                                <option>Últimos 30 dias</option>
+                                <option>Últimos 7 dias</option>
+                                <option>Este mês</option>
+                                <option>Este trimestre</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Setor</label>
+                            <select id="filterSetor" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                                <option>Todos os Setores</option>
+                                <option>Corte</option>
+                                <option>Costura</option>
+                                <option>Lavagem</option>
+                                <option>Acabamento</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Cliente</label>
+                            <select id="filterCliente" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                                <option>Todos os Clientes</option>
+                                <option>Renner</option>
+                                <option>C&A</option>
+                                <option>Riachuelo</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button id="applyFilters" class="w-full gradient-jeans text-white px-4 py-2 rounded-lg font-medium">
+                                <i class="fa-solid fa-filter mr-2"></i>Aplicar Filtros
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+                    <div class="glass rounded-xl p-4 lg:p-6 card-hover">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-calendar-day text-blue-500 text-xl"></i>
+                            <span class="text-xs font-semibold text-green-500">+12%</span>
+                        </div>
+                        <p class="text-2xl lg:text-3xl font-bold">24</p>
+                        <p class="text-sm" style="color: var(--text-secondary)">O.P. Hoje</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 lg:p-6 card-hover">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-gears text-purple-500 text-xl"></i>
+                            <span class="text-xs font-semibold text-blue-500">+5%</span>
+                        </div>
+                        <p class="text-2xl lg:text-3xl font-bold">147</p>
+                        <p class="text-sm" style="color: var(--text-secondary)">Em Produção</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 lg:p-6 card-hover">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-circle-check text-green-500 text-xl"></i>
+                            <span class="text-xs font-semibold text-green-500">+8%</span>
+                        </div>
+                        <p class="text-2xl lg:text-3xl font-bold">89</p>
+                        <p class="text-sm" style="color: var(--text-secondary)">Concluídas</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 lg:p-6 card-hover">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-triangle-exclamation text-red-500 text-xl"></i>
+                            <span class="text-xs font-semibold text-red-500">-3%</span>
+                        </div>
+                        <p class="text-2xl lg:text-3xl font-bold">12</p>
+                        <p class="text-sm" style="color: var(--text-secondary)">Atrasadas</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 lg:p-6 card-hover">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-chart-simple text-cyan-500 text-xl"></i>
+                            <span class="text-xs font-semibold text-green-500">+2.4%</span>
+                        </div>
+                        <p class="text-2xl lg:text-3xl font-bold">94.7%</p>
+                        <p class="text-sm" style="color: var(--text-secondary)">Eficiência</p>
+                    </div>
+                    <div class="glass rounded-xl p-4 lg:p-6 card-hover">
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid fa-shirt text-orange-500 text-xl"></i>
+                            <span class="text-xs font-semibold text-green-500">+18%</span>
+                        </div>
+                        <p class="text-2xl lg:text-3xl font-bold">8.4K</p>
+                        <p class="text-sm" style="color: var(--text-secondary)">Peças</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="glass rounded-xl p-6 lg:col-span-2">
+                        <h3 class="font-bold text-lg mb-4">Produção Diária - Últimos 30 Dias</h3>
+                        <div class="h-64">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass rounded-xl p-6">
+                        <h3 class="font-bold text-lg mb-4">Defeitos por Setor</h3>
+                        <div class="h-64">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="glass rounded-xl p-6 lg:col-span-2">
+                        <h3 class="font-bold text-lg mb-4">O.P. por Status</h3>
+                        <div class="h-64">
+                            <canvas id="barChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass rounded-xl p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-lg">Atividade em Tempo Real</h3>
+                            <span class="pulse-dot w-2 h-2 bg-green-500 rounded-full"></span>
+                        </div>
+                        <div id="realtimeActivity" class="space-y-3 h-64 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ordens de Produção View -->
+            <div id="ordensView" class="view hidden">
+                <div class="glass rounded-xl p-4 mb-6">
+                    <div class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold">Gestão de Ordens de Produção</h3>
+                        <div class="flex flex-wrap gap-2 w-full lg:w-auto">
+                            <button id="novaOP" class="gradient-jeans text-white px-4 py-2 rounded-lg font-medium flex-1 lg:flex-none">
+                                <i class="fa-solid fa-plus mr-2"></i>Nova O.P.
+                            </button>
+                            <button class="glass px-4 py-2 rounded-lg font-medium flex-1 lg:flex-none">
+                                <i class="fa-solid fa-file-pdf mr-2"></i>PDF
+                            </button>
+                            <button class="glass px-4 py-2 rounded-lg font-medium flex-1 lg:flex-none">
+                                <i class="fa-solid fa-file-excel mr-2"></i>Excel
+                            </button>
+                            <button id="imprimirEtiquetas" class="glass px-4 py-2 rounded-lg font-medium flex-1 lg:flex-none">
+                                <i class="fa-solid fa-print mr-2"></i>Etiquetas
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                        <input type="text" id="searchOP" placeholder="Buscar Nº O.P., Ref..." class="px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                        <select id="filterStatusOP" class="px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                            <option>Todos Status</option>
+                            <option>Pendente</option>
+                            <option>Corte</option>
+                            <option>Costura</option>
+                            <option>Lavagem</option>
+                            <option>Acabamento</option>
+                            <option>CQ</option>
+                            <option>Concluída</option>
+                        </select>
+                        <select id="filterTamanhoOP" class="px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                            <option value="">Todos Tamanhos</option>
+                            <option value="36">36</option>
+                            <option value="38">38</option>
+                            <option value="40">40</option>
+                            <option value="42">42</option>
+                            <option value="44">44</option>
+                            <option value="46">46</option>
+                            <option value="48">48</option>
+                            <option value="50">50</option>
+                            <option value="52">52</option>
+                            <option value="54">54</option>
+                            <option value="56">56</option>
+                        </select>
+                        <input type="date" class="px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                        <input type="date" class="px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                </div>
+
+                <div class="glass rounded-xl overflow-hidden">
+                    <div class="hidden lg:block overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="border-b" style="border-color: var(--border); background: var(--bg-primary)">
+                                <tr>
+                                    <th class="text-left p-4 text-sm font-bold"></th>
+                                    <th class="text-left p-4 text-sm font-bold">Nº O.P.</th>
+                                    <th class="text-left p-4 text-sm font-bold">QR Code</th>
+                                    <th class="text-left p-4 text-sm font-bold">Cliente</th>
+                                    <th class="text-left p-4 text-sm font-bold">Produto</th>
+                                    <th class="text-left p-4 text-sm font-bold">Grade/Qtde</th>
+                                    <th class="text-left p-4 text-sm font-bold">Total</th>
+                                    <th class="text-left p-4 text-sm font-bold">Status</th>
+                                    <th class="text-left p-4 text-sm font-bold">Etapa Atual</th>
+                                    <th class="text-left p-4 text-sm font-bold">Início</th>
+                                    <th class="text-left p-4 text-sm font-bold">Previsão</th>
+                                    <th class="text-left p-4 text-sm font-bold">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyOP">
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="mobileCardsOP" class="lg:hidden p-4 space-y-4"></div>
+                </div>
+            </div>
+
+            <div id="produtosView" class="view hidden">
+                <div class="glass rounded-xl p-12 text-center">
+                    <i class="fa-solid fa-shirt text-6xl mb-4" style="color: var(--text-secondary)"></i>
+                    <h3 class="text-2xl font-bold mb-2">Módulo de Produtos</h3>
+                    <p style="color: var(--text-secondary)">Em desenvolvimento</p>
+                </div>
+            </div>
+            
+            <div id="clientesView" class="view hidden">
+                <div class="glass rounded-xl p-12 text-center">
+                    <i class="fa-solid fa-users text-6xl mb-4" style="color: var(--text-secondary)"></i>
+                    <h3 class="text-2xl font-bold mb-2">Módulo de Clientes</h3>
+                    <p style="color: var(--text-secondary)">Em desenvolvimento</p>
+                </div>
+            </div>
+            
+            <div id="relatoriosView" class="view hidden">
+                <div class="glass rounded-xl p-12 text-center">
+                    <i class="fa-solid fa-file-lines text-6xl mb-4" style="color: var(--text-secondary)"></i>
+                    <h3 class="text-2xl font-bold mb-2">Módulo de Relatórios</h3>
+                    <p style="color: var(--text-secondary)">Em desenvolvimento</p>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Overlay for mobile -->
+<div id="overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden lg:hidden"></div>
+
+<!-- Modal Certidão de Nascimento -->
+<div id="modalCertidao" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 glass border-b p-6 flex items-center justify-between z-10 no-print" style="border-color: var(--border)">
+            <h3 class="text-2xl font-bold">Certidão de Nascimento da O.P.</h3>
+            <div class="flex gap-2">
+                <button onclick="printCertidao()" class="gradient-jeans text-white px-4 py-2 rounded-lg">
+                    <i class="fa-solid fa-print mr-2"></i>Imprimir
+                </button>
+                <button onclick="closeModal()" class="glass px-4 py-2 rounded-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+        </div>
+        <div id="printArea" class="p-6">
+            <div id="certidaoContent"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nova O.P. -->
+<div id="modalNovaOP" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 glass border-b p-6 flex items-center justify-between z-10" style="border-color: var(--border)">
+            <h3 class="text-2xl font-bold">Nova Ordem de Produção</h3>
+            <button onclick="closeNovaOP()" class="glass px-4 py-2 rounded-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="p-6">
+            <form id="formNovaOP" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Cliente *</label>
+                        <select id="inputCliente" required class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                            <option value="">Selecione...</option>
+                            <option>Renner</option>
+                            <option>C&A</option>
+                            <option>Riachuelo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Produto *</label>
+                        <input type="text" id="inputProduto" required placeholder="Ex: Calça Jeans Skinny" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Referência *</label>
+                        <input type="text" id="inputRef" required placeholder="2540" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Cor *</label>
+                        <input type="text" id="inputCor" required placeholder="Azul Escuro" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Tecido</label>
+                        <input type="text" id="inputTecido" placeholder="Denim 12oz Stretch" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Lavagem</label>
+                        <input type="text" id="inputLavagem" placeholder="Stone Wash" class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Data Início *</label>
+                        <input type="date" id="inputInicio" required class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Data Previsão *</label>
+                        <input type="date" id="inputPrevisao" required class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    </div>
+                </div>
+                
+                <div class="glass rounded-xl p-4" style="background: var(--bg-primary)">
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-ruler text-blue-500"></i>
+                        Grade de Tamanhos
+                    </h4>
+                    <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-4" id="gradeInputs">
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t" style="border-color: var(--border)">
+                        <span class="font-semibold">Total de Peças:</span>
+                        <span id="totalPecas" class="text-2xl font-bold text-blue-500">0</span>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="text-sm font-medium mb-1 block" style="color: var(--text-secondary)">Aviamentos</label>
+                    <textarea id="inputAviamentos" rows="2" placeholder="Zíper YKK, Botão Metal..." class="w-full px-3 py-2 rounded-lg glass" style="background: var(--bg-primary); border: 1px solid var(--border)"></textarea>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button type="submit" class="gradient-jeans text-white px-6 py-3 rounded-lg font-medium flex-1">
+                        <i class="fa-solid fa-check mr-2"></i>Criar O.P.
+                    </button>
+                    <button type="button" onclick="closeNovaOP()" class="glass px-6 py-3 rounded-lg font-medium">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Inlined Chart.js - Mini version for basic charts
+(function(){
+    'use strict';
+    window.Chart = function(ctx, config) {
+        this.ctx = ctx;
+        this.config = config;
+        this.canvas = ctx.canvas;
+        this.data = config.data;
+        this.options = config.options || {};
+        this.destroyed = false;
+        
+        this.render();
+        return this;
+    };
+    
+    Chart.prototype.destroy = function() {
+        this.destroyed = true;
+        if (this.ctx) {
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        }
+    };
+    
+    Chart.prototype.update = function(mode) {
+        if (!this.destroyed) {
+            this.render();
+        }
+    };
+    
+    Chart.prototype.render = function() {
+        if (this.destroyed || !this.ctx) return;
+        
+        const ctx = this.ctx;
+        const canvas = this.canvas;
+        const data = this.data;
+        const type = this.config.type;
+        const w = canvas.width = canvas.offsetWidth * 2;
+        const h = canvas.height = canvas.offsetHeight * 2;
+        ctx.scale(2, 2);
+        
+        ctx.clearRect(0, 0, w, h);
+        
+        if (type === 'line') {
+            this.renderLine(ctx, data, w/2, h/2);
+        } else if (type === 'bar') {
+            this.renderBar(ctx, data, w/2, h/2);
+        } else if (type === 'doughnut') {
+            this.renderDoughnut(ctx, data, w/2, h/2);
+        }
+    };
+    
+    Chart.prototype.renderLine = function(ctx, data, w, h) {
+        const padding = 40;
+        const chartW = w - padding * 2;
+        const chartH = h - padding * 2;
+        const dataset = data.datasets[0];
+        const values = dataset.data;
+        const max = Math.max(...values);
+        const min = 0;
+        const range = max - min || 1;
+        
+        ctx.strokeStyle = 'rgba(59, 130, 246, 0.2)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+            const y = padding + (chartH / 4) * i;
+            ctx.beginPath();
+            ctx.moveTo(padding, y);
+            ctx.lineTo(w - padding, y);
+            ctx.stroke();
+        }
+        
+        ctx.beginPath();
+        ctx.strokeStyle = dataset.borderColor || '#3b82f6';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = dataset.backgroundColor || 'rgba(59, 130, 246, 0.1)';
+        
+        values.forEach((val, i) => {
+            const x = padding + (chartW / (values.length - 1)) * i;
+            const y = padding + chartH - ((val - min) / range) * chartH;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+    };
+    
+    Chart.prototype.renderBar = function(ctx, data, w, h) {
+        const padding = 40;
+        const chartW = w - padding * 2;
+        const chartH = h - padding * 2;
+        const dataset = data.datasets[0];
+        const values = dataset.data;
+        const labels = data.labels;
+        const max = Math.max(...values);
+        const barWidth = chartW / values.length * 0.6;
+        const spacing = chartW / values.length * 0.4;
+        
+        values.forEach((val, i) => {
+            const x = padding + (chartW / values.length) * i + spacing / 2;
+            const barH = (val / max) * chartH;
+            const y = padding + chartH - barH;
+            
+            ctx.fillStyle = dataset.backgroundColor[i] || '#3b82f6';
+            ctx.fillRect(x, y, barWidth, barH);
+        });
+    };
+    
+    Chart.prototype.renderDoughnut = function(ctx, data, w, h) {
+        const centerX = w / 2;
+        const centerY = h / 2;
+        const radius = Math.min(w, h) / 3;
+        const dataset = data.datasets[0];
+        const values = dataset.data;
+        const total = values.reduce((a, b) => a + b, 0);
+        let currentAngle = -Math.PI / 2;
+        
+        values.forEach((val, i) => {
+            const sliceAngle = (val / total) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + sliceAngle);
+            ctx.arc(centerX, centerY, radius * 0.6, currentAngle + sliceAngle, currentAngle, true);
+            ctx.closePath();
+            ctx.fillStyle = dataset.backgroundColor[i] || '#3b82f6';
+            ctx.fill();
+            currentAngle += sliceAngle;
+        });
+    };
+    
+    window.Chart.Chart = window.Chart;
+})();
+
+// Inlined QRCode.js - Minimal implementation
+(function(){
+    'use strict';
+    window.QRCode = function(element, options) {
+        if (typeof element === 'string') {
+            element = document.getElementById(element);
+        }
+        this.element = element;
+        this.options = options || {};
+        this.generate();
+    };
+    
+    QRCode.prototype.generate = function() {
+        const size = this.options.width || 128;
+        const text = this.options.text || '';
+        const dark = this.options.colorDark || '#000000';
+        const light = this.options.colorLight || '#ffffff';
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        
+        ctx.fillStyle = light;
+        ctx.fillRect(0, 0, size, size);
+        
+        ctx.fillStyle = dark;
+        const moduleSize = size / 25;
+        
+        for (let i = 0; i < 25; i++) {
+            for (let j = 0; j < 25; j++) {
+                const hash = this.simpleHash(text + i + j);
+                if (hash % 3 === 0) {
+                    ctx.fillRect(j * moduleSize, i * moduleSize, moduleSize, moduleSize);
+                }
+            }
+        }
+        
+        this.drawPattern(ctx, 0, 0, moduleSize);
+        this.drawPattern(ctx, 18, 0, moduleSize);
+        this.drawPattern(ctx, 0, 18, moduleSize);
+        
+        this.element.innerHTML = '';
+        this.element.appendChild(canvas);
+    };
+    
+    QRCode.prototype.drawPattern = function(ctx, x, y, size) {
+        ctx.fillStyle = this.options.colorDark || '#000000';
+        ctx.fillRect(x * size, y * size, 7 * size, 7 * size);
+        ctx.fillStyle = this.options.colorLight || '#ffffff';
+        ctx.fillRect((x + 1) * size, (y + 1) * size, 5 * size, 5 * size);
+        ctx.fillStyle = this.options.colorDark || '#000000';
+        ctx.fillRect((x + 2) * size, (y + 2) * size, 3 * size, 3 * size);
+    };
+    
+    QRCode.prototype.simpleHash = function(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = ((hash << 5) - hash) + str.charCodeAt(i);
+            hash = hash & hash;
+        }
+        return Math.abs(hash);
+    };
+})();
+
+// Main Application
+const mockOPs = [
+    { id: '2024001', cliente: 'Renner', produto: 'Calça Jeans Skinny', ref: '2540', cor: 'Azul Escuro', status: 'Costura', etapa: 'Costura - Máquina 12', inicio: '2024-01-15', previsao: '2024-01-25', tecido: 'Denim 12oz Stretch', lavagem: 'Stone Wash', aviamentos: 'Zíper YKK, Botão Metal', dataCorte: '2024-01-16', lote: 'L024-A', responsaveis: { corte: 'João Silva', costura: 'Maria Santos', lavagem: 'Pedro Costa', acabamento: '-', cq: '-' }, grade: { 36: 50, 38: 100, 40: 150, 42: 120, 44: 80 }},
+    { id: '2024002', cliente: 'C&A', produto: 'Calça Jeans Flare', ref: '3012', cor: 'Preta', status: 'Lavagem', etapa: 'Lavagem - Tanque 3', inicio: '2024-01-14', previsao: '2024-01-24', tecido: 'Denim 10oz Rígido', lavagem: 'Black Denim', aviamentos: 'Zíper YKK, Botão Forrado', dataCorte: '2024-01-15', lote: 'L024-B', responsaveis: { corte: 'Ana Lima', costura: 'Carlos Souza', lavagem: 'José Santos', acabamento: '-', cq: '-' }, grade: { 38: 80, 40: 120, 42: 200, 44: 180, 46: 140, 48: 80 }},
+    { id: '2024003', cliente: 'Riachuelo', produto: 'Calça Jeans Mom', ref: '2890', cor: 'Azul Claro', status: 'Acabamento', etapa: 'Acabamento - Mesa 5', inicio: '2024-01-12', previsao: '2024-01-22', tecido: 'Denim 11oz Confort', lavagem: 'Used Wash', aviamentos: 'Botão Jeans, Etiqueta Couro', dataCorte: '2024-01-13', lote: 'L024-C', responsaveis: { corte: 'Roberto Alves', costura: 'Julia Ferreira', lavagem: 'Marcos Lima', acabamento: 'Paula Dias', cq: '-' }, grade: { 36: 30, 38: 70, 40: 150, 42: 180, 44: 120, 46: 70, 48: 30 }},
+    { id: '2024004', cliente: 'Renner', produto: 'Calça Jeans Reta', ref: '3156', cor: 'Delavê', status: 'Corte', etapa: 'Corte - Mesa 2', inicio: '2024-01-18', previsao: '2024-01-28', tecido: 'Denim 13oz Premium', lavagem: 'Delavê Intenso', aviamentos: 'Zíper YKK, Rebites', dataCorte: '2024-01-18', lote: 'L024-D', responsaveis: { corte: 'Fernando Costa', costura: '-', lavagem: '-', acabamento: '-', cq: '-' }, grade: { 36: 100, 38: 200, 40: 250, 42: 200, 44: 150 }},
+    { id: '2024005', cliente: 'C&A', produto: 'Calça Jeans Wide Leg', ref: '2765', cor: 'Branco', status: 'Concluída', etapa: 'CQ - Aprovada', inicio: '2024-01-10', previsao: '2024-01-20', tecido: 'Denim 9oz Leve', lavagem: 'Branco Natural', aviamentos: 'Zíper Branco, Botão Pérola', dataCorte: '2024-01-11', lote: 'L024-E', responsaveis: { corte: 'Luciana Rocha', costura: 'Ricardo Mendes', lavagem: 'Amanda Silva', acabamento: 'Bruno Torres', cq: 'Carla Neves' }, grade: { 38: 50, 40: 100, 42: 150, 44: 100 }},
+    { id: '2024006', cliente: 'Riachuelo', produto: 'Calça Jeans Cargo', ref: '3420', cor: 'Verde Militar', status: 'Pendente', etapa: 'Aguardando Corte', inicio: '2024-01-20', previsao: '2024-01-30', tecido: 'Denim 14oz Sarja', lavagem: 'Tingimento Verde', aviamentos: 'Zíper Reforçado, Botões Pressão', dataCorte: '-', lote: 'L024-F', responsaveis: { corte: '-', costura: '-', lavagem: '-', acabamento: '-', cq: '-' }, grade: { 42: 100, 44: 150, 46: 100 }},
+];
+
+let lineChart, barChart, pieChart;
+let currentTheme = 'light';
+let opCounter = 2024007;
+let expandedRows = new Set();
+
+// Theme Toggle
+document.getElementById('themeToggle').addEventListener('click', () => {
+    document.documentElement.classList.toggle('dark');
+    currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    document.getElementById('themeToggle').innerHTML = currentTheme === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    updateChartsTheme();
+});
+
+// Mobile Menu
+document.getElementById('menuToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('-ml-64');
+    document.getElementById('sidebar').classList.toggle('ml-0');
+    document.getElementById('overlay').classList.toggle('hidden');
+});
+
+document.getElementById('overlay').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.add('-ml-64');
+    document.getElementById('sidebar').classList.remove('ml-0');
+    document.getElementById('overlay').classList.add('hidden');
+});
+
+// Navigation
+document.querySelectorAll('.sidebar-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const view = link.dataset.view;
+        
+        document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+        
+        document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+        document.getElementById(view + 'View').classList.remove('hidden');
+        
+        const titles = { dashboard: 'Dashboard', ordens: 'Ordens de Produção', produtos: 'Produtos', clientes: 'Clientes', relatorios: 'Relatórios' };
+        document.getElementById('pageTitle').textContent = titles[view];
+        
+        if (window.innerWidth < 1024) {
+            document.getElementById('sidebar').classList.add('-ml-64');
+            document.getElementById('sidebar').classList.remove('ml-0');
+            document.getElementById('overlay').classList.add('hidden');
+        }
+    });
+});
+
+// Initialize Charts
+function initCharts() {
+    const lineCtx = document.getElementById('lineChart');
+    if (lineCtx && !lineChart) {
+        lineChart = new Chart(lineCtx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 30}, (_, i) => `${i+1}/01`),
+                datasets: [{
+                    label: 'Peças Produzidas',
+                    data: Array.from({length: 30}, () => Math.floor(Math.random() * 500) + 200),
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+
+    const barCtx = document.getElementById('barChart');
+    if (barCtx && !barChart) {
+        const statusData = ['Pendente', 'Corte', 'Costura', 'Lavagem', 'Acabamento', 'Concluída'];
+        barChart = new Chart(barCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: statusData,
+                datasets: [{
+                    label: 'Quantidade',
+                    data: [12, 25, 45, 32, 18, 89],
+                    backgroundColor: ['#fbbf24', '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#22c55e']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+    }
+
+    const pieCtx = document.getElementById('pieChart');
+    if (pieCtx && !pieChart) {
+        pieChart = new Chart(pieCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Costura', 'Lavagem', 'Corte', 'Acabamento', 'CQ'],
+                datasets: [{
+                    data: [45, 30, 15, 8, 2],
+                    backgroundColor: ['#8b5cf6', '#06b6d4', '#3b82f6', '#ec4899', '#fbbf24'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+}
+
+function updateChartsTheme() {
+    if (lineChart) lineChart.destroy();
+    if (barChart) barChart.destroy();
+    if (pieChart) pieChart.destroy();
+    lineChart = barChart = pieChart = null;
+    initCharts();
+}
+
+// Real-time Activity
+function updateRealtime() {
+    const activities = [
+        { icon: 'fa-circle-check', color: 'green', text: 'O.P. #2024005 concluída', time: 'agora' },
+        { icon: 'fa-shirt', color: 'blue', text: 'O.P. #2024001 entrou em Costura', time: '2 min atrás' },
+        { icon: 'fa-triangle-exclamation', color: 'red', text: 'O.P. #2024012 com atraso', time: '5 min atrás' },
+        { icon: 'fa-gear', color: 'purple', text: 'Máquina 8 - Costura parada', time: '8 min atrás' },
+        { icon: 'fa-droplet', color: 'cyan', text: 'O.P. #2024002 em processo de Lavagem', time: '12 min atrás' },
+        { icon: 'fa-scissors', color: 'yellow', text: 'Corte finalizado O.P. #2024004', time: '15 min atrás' },
+    ];
+    
+    const container = document.getElementById('realtimeActivity');
+    container.innerHTML = activities.map(a => `
+        <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(59,130,246,0.1)">
+                <i class="fa-solid ${a.icon} text-sm text-${a.color}-500"></i>
+            </div>
+            <div class="flex-1">
+                <p class="text-sm font-medium">${a.text}</p>
+                <p class="text-xs" style="color: var(--text-secondary)">${a.time}</p>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Calculate total from grade
+function calculateTotal(grade) {
+    return Object.values(grade).reduce((sum, qty) => sum + (parseInt(qty) || 0), 0);
+}
+
+// Format grade for display
+function formatGrade(grade) {
+    const entries = Object.entries(grade).filter(([_, qty]) => qty > 0);
+    if (entries.length === 0) return '-';
+    return entries.map(([tam, qty]) => `${tam}(${qty})`).join(', ');
+}
+
+// Render OP Table
+function renderOPTable(ops = mockOPs) {
+    const tbody = document.getElementById('tableBodyOP');
+    const mobileContainer = document.getElementById('mobileCardsOP');
+    
+    const getStatusClass = (status) => {
+        const map = { 'Pendente': 'pendente', 'Corte': 'corte', 'Costura': 'costura', 'Lavagem': 'lavagem', 'Acabamento': 'acabamento', 'CQ': 'cq', 'Concluída': 'concluida' };
+        return `status-${map[status] || 'pendente'}`;
+    };
+
+    tbody.innerHTML = ops.map(op => {
+        const total = calculateTotal(op.grade);
+        const gradeText = formatGrade(op.grade);
+        const isExpanded = expandedRows.has(op.id);
+        
+        return `
+            <tr class="border-b hover:bg-opacity-50 transition-colors" style="border-color: var(--border); background: var(--bg-secondary)">
+                <td class="p-4">
+                    <button onclick="toggleRow('${op.id}')" class="text-blue-500">
+                        <i class="fa-solid fa-chevron-${isExpanded ? 'down' : 'right'}"></i>
+                    </button>
+                </td>
+                <td class="p-4 font-mono font-bold text-blue-500">#${op.id}</td>
+                <td class="p-4">
+                    <div class="cursor-pointer" onclick="showCertidao('${op.id}')">
+                        <div id="qr-${op.id}" class="w-12 h-12"></div>
+                    </div>
+                </td>
+                <td class="p-4 font-medium">${op.cliente}</td>
+                <td class="p-4">${op.produto}</td>
+                <td class="p-4 text-xs" style="color: var(--text-secondary); max-width: 200px; overflow: hidden; text-overflow: ellipsis;">${gradeText}</td>
+                <td class="p-4 font-bold text-blue-500">${total}</td>
+                <td class="p-4"><span class="badge ${getStatusClass(op.status)}">${op.status}</span></td>
+                <td class="p-4 text-sm">${op.etapa}</td>
+                <td class="p-4 text-sm">${op.inicio}</td>
+                <td class="p-4 text-sm">${op.previsao}</td>
+                <td class="p-4">
+                    <button onclick="showCertidao('${op.id}')" class="text-blue-500 hover:text-blue-700">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+            <tr id="expand-${op.id}" class="expandable-row ${isExpanded ? 'show' : ''}">
+                <td colspan="12" class="p-4" style="background: var(--bg-primary)">
+                    <div class="glass rounded-lg p-4">
+                        <h4 class="font-bold mb-3">Grade Completa - ${op.produto}</h4>
+                        <div class="grid grid-cols-6 gap-2">
+                            ${Object.entries(op.grade).map(([tam, qty]) => `
+                                <div class="text-center p-2 rounded-lg" style="background: var(--bg-secondary); border: 1px solid var(--border)">
+                                    <div class="text-xs" style="color: var(--text-secondary)">Tam ${tam}</div>
+                                    <div class="font-bold text-lg">${qty}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="mt-3 pt-3 border-t" style="border-color: var(--border)">
+                            <span class="font-bold">Total: ${total} peças</span>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    mobileContainer.innerHTML = ops.map(op => {
+        const total = calculateTotal(op.grade);
+        const gradeText = formatGrade(op.grade);
+        return `
+            <div class="glass rounded-xl p-4 card-hover" onclick="showCertidao('${op.id}')">
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <p class="font-mono font-bold text-blue-500 text-lg">#${op.id}</p>
+                        <p class="text-sm font-medium">${op.produto}</p>
+                        <p class="text-xs" style="color: var(--text-secondary)">${op.cliente}</p>
+                    </div>
+                    <span class="badge ${getStatusClass(op.status)}">${op.status}</span>
+                </div>
+                <div class="mb-3 p-2 rounded-lg" style="background: var(--bg-primary); border: 1px solid var(--border)">
+                    <p class="text-xs" style="color: var(--text-secondary)">Grade:</p>
+                    <p class="text-sm font-medium">${gradeText}</p>
+                    <p class="text-xs mt-1"><strong>Total:</strong> ${total} peças</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-sm mb-3" style="color: var(--text-secondary)">
+                    <div><i class="fa-solid fa-calendar mr-1"></i>${op.inicio}</div>
+                    <div><i class="fa-solid fa-clock mr-1"></i>${op.previsao}</div>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t" style="border-color: var(--border)">
+                    <p class="text-xs font-medium" style="color: var(--text-secondary)">${op.etapa}</p>
+                    <div id="qr-mobile-${op.id}" class="w-10 h-10"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    setTimeout(() => {
+        ops.forEach(op => {
+            const url = `https://sistema.com/op/${op.id}`;
+            const qrEl = document.getElementById(`qr-${op.id}`);
+            if (qrEl) {
+                new QRCode(qrEl, { text: url, width: 48, height: 48, colorDark: currentTheme === 'dark' ? "#f1f5f9" : "#000000", colorLight: "#00000000" });
+            }
+            const qrMobileEl = document.getElementById(`qr-mobile-${op.id}`);
+            if (qrMobileEl) {
+                new QRCode(qrMobileEl, { text: url, width: 40, height: 40, colorDark: currentTheme === 'dark' ? "#f1f5f9" : "#000000", colorLight: "#00000000" });
+            }
+        });
+    }, 100);
+}
+
+// Toggle row expansion
+function toggleRow(opId) {
+    const expandRow = document.getElementById(`expand-${opId}`);
+    if (expandedRows.has(opId)) {
+        expandedRows.delete(opId);
+        expandRow.classList.remove('show');
+    } else {
+        expandedRows.add(opId);
+        expandRow.classList.add('show');
+    }
+    renderOPTable(mockOPs);
+}
+
+// Show Certidão
+function showCertidao(opId) {
+    const op = mockOPs.find(o => o.id === opId);
+    if (!op) return;
+    
+    const url = `https://sistema.com/op/${op.id}`;
+    const total = calculateTotal(op.grade);
+    const timeline = [
+        { etapa: 'Ordem Criada', data: op.inicio, resp: 'Sistema', status: 'done' },
+        { etapa: 'Corte', data: op.dataCorte, resp: op.responsaveis.corte, status: op.responsaveis.corte !== '-' ? 'done' : 'pending' },
+        { etapa: 'Costura', data: '-', resp: op.responsaveis.costura, status: op.responsaveis.costura !== '-' ? 'done' : 'pending' },
+        { etapa: 'Lavagem', data: '-', resp: op.responsaveis.lavagem, status: op.responsaveis.lavagem !== '-' ? 'done' : 'pending' },
+        { etapa: 'Acabamento', data: '-', resp: op.responsaveis.acabamento, status: op.responsaveis.acabamento !== '-' ? 'done' : 'pending' },
+        { etapa: 'CQ', data: '-', resp: op.responsaveis.cq, status: op.responsaveis.cq !== '-' ? 'done' : 'pending' },
+    ];
+    
+    document.getElementById('certidaoContent').innerHTML = `
+        <div class="space-y-6">
+            <div class="text-center border-b pb-6" style="border-color: var(--border)">
+                <div class="gradient-jeans inline-flex p-4 rounded-2xl mb-4">
+                    <i class="fa-solid fa-certificate text-white text-4xl"></i>
+                </div>
+                <h2 class="text-3xl font-bold mb-2">Certidão de Nascimento</h2>
+                <p class="text-lg" style="color: var(--text-secondary)">Ordem de Produção #${op.id}</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass rounded-xl p-6">
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-info-circle text-blue-500"></i>
+                        Informações Gerais
+                    </h4>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Nº O.P.:</span><span class="font-bold font-mono">#${op.id}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Cliente:</span><span class="font-bold">${op.cliente}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Produto:</span><span class="font-bold">${op.produto}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Referência:</span><span class="font-bold">${op.ref}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Cor:</span><span class="font-bold">${op.cor}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Lote:</span><span class="font-bold">${op.lote}</span></div>
+                    </div>
+                </div>
+                
+                <div class="glass rounded-xl p-6">
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-qrcode text-blue-500"></i>
+                        QR Code de Rastreio
+                    </h4>
+                    <div class="flex justify-center items-center">
+                        <div id="certidaoQR" class="p-4 bg-white rounded-lg"></div>
+                    </div>
+                    <p class="text-xs text-center mt-3" style="color: var(--text-secondary)">${url}</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6">
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-shirt text-blue-500"></i>
+                        Especificações Técnicas
+                    </h4>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Tecido:</span><span class="font-bold">${op.tecido}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Lavagem:</span><span class="font-bold">${op.lavagem}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Aviamentos:</span><span class="font-bold text-right">${op.aviamentos}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Data Corte:</span><span class="font-bold">${op.dataCorte}</span></div>
+                    </div>
+                </div>
+                
+                <div class="glass rounded-xl p-6">
+                    <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar text-blue-500"></i>
+                        Cronograma
+                    </h4>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Data Início:</span><span class="font-bold">${op.inicio}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Previsão Término:</span><span class="font-bold">${op.previsao}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Status Atual:</span><span class="badge status-${op.status.toLowerCase()}">${op.status}</span></div>
+                        <div class="flex justify-between"><span style="color: var(--text-secondary)">Etapa Atual:</span><span class="font-bold">${op.etapa}</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="glass rounded-xl p-6">
+                <h4 class="font-bold text-lg mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-ruler text-blue-500"></i>
+                    Grade de Tamanhos
+                </h4>
+                <table class="w-full">
+                    <thead class="border-b" style="border-color: var(--border)">
+                        <tr>
+                            <th class="text-left p-3 text-sm font-bold">Tamanho</th>
+                            <th class="text-right p-3 text-sm font-bold">Quantidade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${Object.entries(op.grade).filter(([_, qty]) => qty > 0).map(([tam, qty]) => `
+                            <tr class="border-b" style="border-color: var(--border)">
+                                <td class="p-3 font-medium">${tam}</td>
+                                <td class="p-3 text-right font-bold">${qty}</td>
+                            </tr>
+                        `).join('')}
+                        <tr style="background: var(--bg-primary)">
+                            <td class="p-3 font-bold text-lg">TOTAL</td>
+                            <td class="p-3 text-right font-bold text-lg text-blue-500">${total}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="glass rounded-xl p-6">
+                <h4 class="font-bold text-lg mb-6 flex items-center gap-2">
+                    <i class="fa-solid fa-route text-blue-500"></i>
+                    Timeline do Processo
+                </h4>
+                <div class="relative pl-8 border-l-2" style="border-color: var(--border)">
+                    ${timeline.map(item => `
+                        <div class="timeline-item relative pb-6">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <p class="font-bold ${item.status === 'done' ? 'text-green-500' : ''}">${item.etapa}</p>
+                                    <p class="text-sm" style="color: var(--text-secondary)">Resp: ${item.resp}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-medium">${item.data}</p>
+                                    <i class="fa-solid ${item.status === 'done' ? 'fa-circle-check text-green-500' : 'fa-circle text-gray-400'}"></i>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>
+    `;
+    
+    new QRCode(document.getElementById('certidaoQR'), { text: url, width: 180, height: 180, colorDark: "#000000", colorLight: "#ffffff" });
+    document.getElementById('modalCertidao').classList.remove('hidden');
+}
+
+function closeModal() {
+    document.getElementById('modalCertidao').classList.add('hidden');
+}
+
+function printCertidao() {
+    window.print();
+}
+
+// Nova O.P.
+document.getElementById('novaOP').addEventListener('click', () => {
+    renderGradeInputs();
+    document.getElementById('modalNovaOP').classList.remove('hidden');
+});
+
+function closeNovaOP() {
+    document.getElementById('modalNovaOP').classList.add('hidden');
+    document.getElementById('formNovaOP').reset();
+}
+
+function renderGradeInputs() {
+    const container = document.getElementById('gradeInputs');
+    const tamanhos = [36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56];
+    container.innerHTML = tamanhos.map(tam => `
+        <div>
+            <label class="text-xs font-medium mb-1 block" style="color: var(--text-secondary)">Tam ${tam}</label>
+            <input type="number" id="grade-${tam}" min="0" value="0" class="w-full px-2 py-1 rounded-lg glass text-center grade-input" data-tam="${tam}" style="background: var(--bg-primary); border: 1px solid var(--border)">
+        </div>
+    `).join('');
+    
+    document.querySelectorAll('.grade-input').forEach(input => {
+        input.addEventListener('input', updateTotalPecas);
+    });
+}
+
+function updateTotalPecas() {
+    let total = 0;
+    document.querySelectorAll('.grade-input').forEach(input => {
+        total += parseInt(input.value) || 0;
+    });
+    document.getElementById('totalPecas').textContent = total;
+}
+
+document.getElementById('formNovaOP').addEventListener('submit', (e) => {
+    e.preventDefault();
+    
+    const grade = {};
+    document.querySelectorAll('.grade-input').forEach(input => {
+        const tam = input.dataset.tam;
+        const qty = parseInt(input.value) || 0;
+        if (qty > 0) grade[tam] = qty;
+    });
+    
+    if (Object.keys(grade).length === 0) {
+        alert('Por favor, informe ao menos um tamanho na grade!');
+        return;
+    }
+    
+    const novaOP = {
+        id: '2024' + String(opCounter++).padStart(3, '0'),
+        cliente: document.getElementById('inputCliente').value,
+        produto: document.getElementById('inputProduto').value,
+        ref: document.getElementById('inputRef').value,
+        cor: document.getElementById('inputCor').value,
+        status: 'Pendente',
+        etapa: 'Aguardando Corte',
+        inicio: document.getElementById('inputInicio').value,
+        previsao: document.getElementById('inputPrevisao').value,
+        tecido: document.getElementById('inputTecido').value || '-',
+        lavagem: document.getElementById('inputLavagem').value || '-',
+        aviamentos: document.getElementById('inputAviamentos').value || '-',
+        dataCorte: '-',
+        lote: `L024-${String.fromCharCode(65 + mockOPs.length)}`,
+        responsaveis: { corte: '-', costura: '-', lavagem: '-', acabamento: '-', cq: '-' },
+        grade: grade
+    };
+    
+    mockOPs.unshift(novaOP);
+    renderOPTable(mockOPs);
+    closeNovaOP();
+    alert('O.P. criada com sucesso!');
+});
+
+// Filters
+document.getElementById('applyFilters').addEventListener('click', () => {
+    updateRealtime();
+    if (lineChart) {
+        lineChart.data.datasets[0].data = Array.from({length: 30}, () => Math.floor(Math.random() * 500) + 200);
+        lineChart.update();
+    }
+});
+
+function applyFiltersOP() {
+    const search = document.getElementById('searchOP').value.toLowerCase();
+    const status = document.getElementById('filterStatusOP').value;
+    const tamanho = document.getElementById('filterTamanhoOP').value;
+    
+    let filtered = mockOPs.filter(op => {
+        const matchSearch = !search || 
+            op.id.includes(search) || 
+            op.ref.toLowerCase().includes(search) ||
+            op.produto.toLowerCase().includes(search) ||
+            op.cliente.toLowerCase().includes(search);
+        
+        const matchStatus = status === 'Todos Status' || op.status === status;
+        
+        const matchTamanho = !tamanho || (op.grade[tamanho] && op.grade[tamanho] > 0);
+        
+        return matchSearch && matchStatus && matchTamanho;
+    });
+    
+    renderOPTable(filtered);
+}
+
+document.getElementById('searchOP').addEventListener('input', applyFiltersOP);
+document.getElementById('filterStatusOP').addEventListener('change', applyFiltersOP);
+document.getElementById('filterTamanhoOP').addEventListener('change', applyFiltersOP);
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+    initCharts();
+    updateRealtime();
+    renderOPTable();
+    
+    setInterval(() => {
+        if (lineChart && Math.random() > 0.7) {
+            const newData = Math.floor(Math.random() * 500) + 200;
+            lineChart.data.datasets[0].data.shift();
+            lineChart.data.datasets[0].data.push(newData);
+            lineChart.update('none');
+        }
+    }, 5000);
+});
+
+document.getElementById('modalCertidao').addEventListener('click', (e) => {
+    if (e.target.id === 'modalCertidao') closeModal();
+});
+
+document.getElementById('modalNovaOP').addEventListener('click', (e) => {
+    if (e.target.id === 'modalNovaOP') closeNovaOP();
+});
+</script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+</body>
+</html>
